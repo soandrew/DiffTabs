@@ -21,6 +21,15 @@ def populate_view(view, txt):
         view.assign_syntax('Packages/Diff/Diff.sublime-syntax')
         view.run_command('append', {'characters': txt})
 
+def view_timestamp(view):
+    path = view.file_name()
+    if path and not view.is_dirty() and not view.is_scratch():
+        try:
+            return time.ctime(os.stat(path).st_mtime)
+        except OSError:
+            pass
+    return time.ctime()
+
 def generate_diff_view(window, aview, bview):
     aname = aview.file_name() if aview.file_name() else aview.name()
     bname = bview.file_name() if bview.file_name() else bview.name()
@@ -28,8 +37,8 @@ def generate_diff_view(window, aview, bview):
     a = aview.substr(sublime.Region(0, aview.size())).splitlines()
     b = bview.substr(sublime.Region(0, bview.size())).splitlines()
 
-    adate = time.ctime() if aview.is_dirty() or aview.is_scratch() else time.ctime(os.stat(aname).st_mtime)
-    bdate = time.ctime() if bview.is_dirty() or bview.is_scratch() else time.ctime(os.stat(bname).st_mtime)
+    adate = view_timestamp(aview)
+    bdate = view_timestamp(bview)
 
     diff = difflib.unified_diff(b, a, bname, aname, bdate, adate, lineterm='')
     difftxt = u"\n".join(line for line in diff)
